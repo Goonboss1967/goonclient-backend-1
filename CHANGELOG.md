@@ -438,6 +438,36 @@ Die Website läuft auf demselben Render-Server wie das Backend: **https://gooncl
   `/v1/site` (Version, Downloads je Minecraft-Version, Updates, Codes als JSON).
 - **Lokal ansehen:** `py -3 tools/backend/server.py --insecure --port 8097`, dann http://localhost:8097 öffnen.
 
+## Update 4.9.0: Menü wirklich flüssig (statt ~20 FPS)
+
+- Ursache der niedrigen Bildrate im Menü: Runde Flächen, Verläufe und Konturen wurden Pixelzeile für Pixelzeile
+  gezeichnet (jede Zeile ein eigenes Rechteck). Bei großen Karten in 1080p waren das tausende Zeichenaufrufe pro Bild.
+- Neu: `util/CornerTextures` berechnet die vier Ecken einmal als kantengeglättete Textur (echte Flächendeckung, 4 x 4
+  Abtastpunkte je Pixel), für Flächen und für Konturen jeder Dicke. `RenderUtil.roundedRect`, `roundedGradient` und
+  `roundedOutline` zeichnen damit 4 Ecken + 3 bzw. 4 Rechtecke statt einer Operation pro Zeile. Die Texturen werden
+  nach Radius (Viertelpixel) wiederverwendet; höchstens 384 bleiben im Speicher, die ältesten werden freigegeben.
+  Geht etwas schief, wird wie bisher Zeile für Zeile gezeichnet.
+- Gemessen im Spieltest (1920x1080, GUI-Scale 3, ohne FPS-Limit, Testrechner): Hub 23 → 310 FPS, Mods 16 → 496,
+  Settings 26 → 591, Einstellungen einer Mod 9 → 653.
+
+### Tests
+Spieltest mit Screenshots wie in 4.8.0 (Ecken weiterhin glatt, 3-fach vergrößert geprüft), FPS-Messung vorher/nachher,
+Prüfung des 120-FPS-Limits im Menü.
+
+## Update 4.8.0: Menü mit 120 FPS
+
+- Solange ein GoonClient-Bildschirm offen ist (Hub, Mods, Einstellungen einer Mod, Seiten, HUD-Editor), läuft das Spiel
+  mit mindestens 120 Bildern pro Sekunde, oder mit dem eigenen höheren Limit aus den Videoeinstellungen
+  (`mixin/FramerateLimitTrackerMixin`). Minecraft drosselt Menüs sonst auf 60 FPS (außerhalb einer Welt) bzw. auf 30/10,
+  wenn man eine Weile nichts drückt. Nur ein minimiertes Fenster bleibt gedrosselt. Mit VSync bleibt es bei der
+  Bildwiederholrate des Monitors.
+- Alle Menü-Animationen (Hover, Ein-/Ausblenden, Swipe-Karussell) gleiten jetzt exponentiell und damit bei 60, 120 oder
+  240 FPS gleich schnell und gleich weich.
+
+### Tests
+Spieltest wie in 4.7.0; zusätzlich geprüft: mit FPS-Limit 60 liefert Minecraft im GoonClient-Menü 120, nach dem
+Schließen wieder 60.
+
 ## Update 4.7.0: Glatte Icons
 
 - Die Linien-Icons waren groß (z. B. auf den Swipe-Karten) treppig: Minecraft legt jedes Zeichen der Icon-Schrift nur
