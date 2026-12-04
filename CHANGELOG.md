@@ -53,15 +53,16 @@ src/client/java/com/goonclient/
     gadgets/     Gadget, GadgetManager, SessionTimerGadget, CalculatorGadget
     keybind/     KeybindManager (Menütaste + Modul-Tasten)
     hud/         HudManager (zeichnet HUD-Module und den Post-Effect-Pass)
-    gui/         ClientScreen, Sidebar, UiContext, Icon
-    gui/design/  Design, UiLayout, UiPalette, Theme (ein festes Aussehen: Theme.DEFAULT)
-    gui/pages/   Page, ModuleTab (Karten-Raster + Seitenpanel), HomePage, SettingsPage, WaypointsPage, PackMixerPage,
+    gui/         CoverFlowScreen, HubScreen (Menütaste), ModsSwipeScreen (Mods), PageScreen (eine Seite allein), HudEditorScreen, CubeLogo, UiContext, UiFont, Icon, IconGlyphs, SmoothIcons
+                 widget/CoverFlow (Swipe-Karussell)
+    gui/design/  Design, UiLayout, UiPalette, Theme (ein festes Aussehen: Theme.DEFAULT, monochrom)
+    gui/pages/   Page, ModsPage (Filter, Karten, Optionsansicht), SettingsPage, WaypointsPage, PackMixerPage,
                  AboutPage + AboutTexts (hier die 100 Sätze ändern)
-    gui/widget/  ModuleCard, SettingsPanel, SearchBar, ScrollPane, SettingRenderer, CardList
+    gui/widget/  SearchBar, ScrollPane, SettingRenderer, CardList
     gui/widget/settings/  ein Widget pro Einstellungstyp (Boolean, Slider, Number, Mode, Color, Keybind, Text, Button)
     util/        Animation, ColorUtil, TextWrap, RenderUtil, KeyUtil, ClientInfo, ExpressionParser (Rechner)
 src/client/resources/assets/goonclient/
-    font/ + textures/font/  nur noch die Script-Schrift für das Logo
+    font/ + textures/font/  Script-Schrift (Logo), Inter (ui.json, ui_bold.json) und Lucide-Icons (icons.json) mit Lizenzen
     shaders/post/   saturation.fsh, blur_blend.fsh, copy.fsh
     post_effect/    302 vorgefertigte Effekt-Varianten (Sättigung, Blur, Helligkeit/Kontrast) (erzeugt mit tools/generate_post_effects.py)
 tools/generate_post_effects.py   erzeugt die post_effect-JSONs neu (z. B. andere Blur-Stufen)
@@ -436,6 +437,209 @@ Die Website läuft auf demselben Render-Server wie das Backend: **https://gooncl
 - **Server-Routen:** `/` (Seite), `/download` (neueste JAR, `?mc=<version>` für eine bestimmte Minecraft-Version),
   `/v1/site` (Version, Downloads je Minecraft-Version, Updates, Codes als JSON).
 - **Lokal ansehen:** `py -3 tools/backend/server.py --insecure --port 8097`, dann http://localhost:8097 öffnen.
+
+## Update 4.7.0: Glatte Icons
+
+- Die Linien-Icons waren groß (z. B. auf den Swipe-Karten) treppig: Minecraft legt jedes Zeichen der Icon-Schrift nur
+  einmal klein ab (9 x 6 = 54 Pixel) und vergrößert es ohne Glättung.
+- Neu: `gui/SmoothIcons` rastert jedes Icon selbst aus der Lucide-Schrift (stb_truetype, Kantenglättung über die echte
+  Flächendeckung) in mehreren Auflösungen (16 bis 512 Pixel) und zeichnet es mit linearer Filterung. Gewählt wird immer
+  die kleinste Stufe, die mindestens so groß ist wie das Icon auf dem Bildschirm in echten Pixeln. Die Texturen
+  entstehen erst, wenn ein Icon in dieser Größe gebraucht wird.
+- Gilt für alle Icons der Oberfläche mit „Smooth Font“. Klappt das Rastern nicht, wird wie bisher über die Schrift
+  gezeichnet.
+- Die Icons auf den Swipe-Karten sitzen jetzt genau mittig im Bild-Feld.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4) wie in 4.6.0, dazu eine 3-fache Vergrößerung eines
+Karten-Icons (glatte Kanten, keine Treppen).
+
+## Update 4.6.0: Größere Glas-Karten im Swipe-Menü
+
+- Die Karten im Hub der Menütaste und im Mods-Swipe-Menü sind deutlich größer (bis zu 58 % der Bildschirmhöhe,
+  höchstens 240 Pixel hoch); Titel, Unterzeile und ON/OFF-Pille wachsen mit der Karte mit.
+- Neues Glas-Design: Die Karten sind durchscheinend getönt statt fast deckend, mit hellem Schimmer von oben, hellerer
+  Kante und einer feinen Glanzlinie oben. Das „Bild“-Feld ist dunkles, durchsichtiges Glas mit dünnem Rand.
+- Der dunkle Verlauf hinter dem Karussell ist leichter, damit mehr vom Spiel durchscheint.
+- Die äußeren Karten liegen etwas weiter auseinander, damit sie sich durch das Glas weniger überlagern; ihre Titel
+  werden kürzer gekürzt, damit nichts unter der vorderen Karte liegt.
+- Bei Mods mit ON/OFF-Pille rückt das Icon etwas nach unten, damit es die Pille nicht berührt (z. B. GUI-Scale 4).
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4): Hub, Hub nach dem Blättern, Mods, Mods nach dem
+Blättern, Einstellungen nur einer Mod, Rückweg ins Swipe-Menü (geprüft), Settings-Seite allein.
+
+## Update 4.5.0: Cover-Flow-Karussell, kein Fenster-Menü mehr
+
+### Fenster-Menü entfernt
+- Das große Fenster mit Leiste, Suche und Seiten (`ClientScreen`, `Sidebar`) ist komplett weg.
+- Ein Klick auf eine Mod im Swipe-Menü zeigt **nur die Einstellungen dieser Mod** (`PageScreen.modSettings`): Glasfläche
+  mit großem Titel, Zurück-Knopf (X), Beschreibung, Vorschau, „Position in HUD“, alle Einstellungen und „Save“.
+  „Back“, X und Esc führen zurück ins Swipe-Menü, an dieselbe Karte und denselben Filter. Auch der Rückweg aus dem
+  HUD-Editor und aus dem Fadenkreuz-Editor landet wieder dort.
+- Waypoints, Pack Mixer, Settings und About sind jetzt Karten im Hub und öffnen sich ebenfalls allein (`PageScreen`).
+
+### Cover-Flow-Design (Hub der Menütaste und Mods)
+- `widget/CoverFlow`: die gewählte Karte groß und vorne in der Mitte, die Nachbarn kleiner, etwas schmaler (wie leicht
+  gedreht), abgedunkelt und dahinter, weiter außen noch kleiner und blasser.
+- Jede Karte: Glasrahmen mit heller Kante, großes dunkles „Bild“-Feld mit Linien-Icon, darunter der Titel in fetten
+  Großbuchstaben und eine graue Zeile. Mods zeigen eine Pille „ON“/„OFF“ (an = leuchtendes Feld, weißes Icon).
+- Blättern: Mausrad, Ziehen (rastet auf der nächsten Karte ein, mit Schwung, am Rand gebremst), Pfeiltasten oder A/D.
+  Erst beim Loslassen wird entschieden, ob es ein Klick (öffnen) oder ein Wischen war. Enter öffnet die vordere Karte.
+- Darunter eine schmale Fortschrittsleiste, die Zurück-Pille und ein Hinweis.
+- **Hub**: Logo (Klick = was ist neu), „GoonClient / Mod Menu“ und die Karten Mods, HUD Editor, Waypoints, Pack Mixer,
+  Settings, About. Das Update-Fenster erscheint jetzt hier.
+- **Mods**: Titel mit Anzahl, Filter-Chips (Hoch/Runter wechselt), eine Karte pro Mod, HUD-Element und Gadget.
+- `CoverFlowScreen` ist die gemeinsame Grundlage beider Bildschirme. Bei wenig Höhe (z. B. GUI-Scale 4) werden die
+  Karten kleiner und das Logo im Hub fällt weg.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4): Hub, Hub nach dem Blättern, Mods, Mods nach dem
+Blättern, Einstellungen nur einer Mod, Rückweg ins Swipe-Menü (geprüft), Settings-Seite allein.
+
+## Update 4.4.0: Swipe-Menü für die Mods, Profile entfernt
+
+### Profile entfernt
+- Die Kachel „Profile“ im Hub, der Eintrag „Profile“ in der Leiste des Fensters und der Name unten in der Leiste
+  sind weg. `ProfilePage` ist gelöscht. Der Hub hat jetzt die Kacheln **Mods** und **HUD Editor**.
+
+### Swipe-Menü (`ModsSwipeScreen`)
+Wer im Hub (Menütaste) auf **Mods** klickt, bekommt statt des großen Fensters ein Swipe-Menü im Stil des Hubs:
+- Würfel-Logo, Titel „Mods“ mit Anzahl („33 mods • 6 on“), darunter Filter-Chips (All, je Kategorie, Gadgets).
+- Eine Glasleiste mit einer großen Kachel pro Mod, HUD-Element und Gadget (alphabetisch): Icon-Feld (weiß = an),
+  Name (bei Bedarf zweizeilig) und Status mit Punkt (grün = an). Die Kachel unter der Maus wird hell wie im Hub.
+- Blättern: Mausrad (auch seitlich), Ziehen mit der Maus (mit Schwung, am Rand gebremst), Pfeil-Knöpfe links/rechts
+  (springen eine Seite weiter) oder Pfeiltasten. Hoch/Runter bzw. Tab wechseln den Filter, Enter öffnet.
+- Eine Leiste unter der Reihe zeigt, wo man gerade ist. Unten „Back“ (zurück zum Hub), Esc/Backspace ebenso;
+  die Menütaste schließt.
+- **Klick auf eine Kachel öffnet die Einstellungen der Mod** (die bekannte Optionsansicht mit Vorschau,
+  Ein/Aus-Schalter und allen Einstellungen). „Back“ bzw. Esc führt von dort wieder ins Swipe-Menü, an dieselbe
+  Stelle und mit demselben Filter. Auch über den HUD-Editor („Position in HUD“) bleibt dieser Rückweg erhalten.
+- In der Reihe wird erst beim Loslassen entschieden, ob es ein Klick (öffnen) oder ein Wischen war.
+
+Das Fenster mit Raster, Suche, Waypoints, Pack Mixer, Settings und About gibt es weiter (z. B. über die Optionsansicht).
+
+### Code
+- `ClientScreen.openOptionsFrom(item, back)`: öffnet die Optionsansicht mit eigenem Rückweg;
+  `ModsPage.setOnBack` führt „Back“/Esc dorthin.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4): Hub ohne Profile, Swipe-Menü, nach dem Mausrad,
+HUD-Filter, Optionen aus dem Swipe-Menü und Rückweg (geprüft, dass wieder das Swipe-Menü kommt), Fenster ohne Profile.
+
+## Update 4.3.0: Glas-Look und glatte Kanten
+
+Das Menü sieht jetzt aus wie aus Glas, und runde Ecken, Konturen, Pillen und das Würfel-Logo haben keinen
+Pixel-Treppenrand mehr.
+
+### Glatte Kanten
+- `RenderUtil.roundedRect`, `roundedGradient` und `roundedOutline` zeichnen in echten Bildschirmpixeln statt in
+  GUI-Pixeln (die bei GUI-Scale 3 drei Pixel groß sind). Die Skalierung kommt aus GUI-Scale mal Pose-Skalierung
+  (`RenderUtil.pixelScale`), funktioniert also auch mit der Menügröße und der HUD-Skalierung.
+- An jeder Kante bekommt das angeschnittene Randpixel nur so viel Deckkraft, wie der Kreis es abdeckt (Kantenglättung).
+- Konturen (`UiContext.roundOutline`, Auswahlrahmen im HUD-Editor) sind feine Linien von etwa einem halben GUI-Pixel.
+  Gerade Strecken werden als ein langer Streifen gezeichnet, damit es schnell bleibt.
+- `CubeLogo` wird ebenfalls in Bildschirmpixeln gezeichnet; die flachen 2:1-Kanten werden mit 4 Unterzeilen pro
+  Pixelzeile geglättet, die Tropfen haben runde Spitzen.
+
+### Glas-Look (Einstellung „Glass Effect“, Standard an)
+- `UiContext.frostPanel`: leicht getönte, durchscheinende Fläche, heller Schimmer nach oben, feine helle Kante und
+  Glanzlinie. Für das Hauptfenster (die Tönung folgt „Menu Opacity“), den Container im Hub und die Leiste im HUD-Editor.
+- Karten, Chips, Suchfeld, Options-Pillen, Vorschau, Einstellungs-Boxen, Profil, Schließen-Knopf und normale Buttons
+  sind jetzt heller, durchscheinender Hauch mit feiner heller Kante statt graue Flächen (`UiContext.surface()`,
+  `surfaceBox`, `card`, `button`).
+- Der abgedunkelte Hintergrund hinter dem Menü ist heller, damit die Welt (weichgezeichnet) durchscheint. Unter Glas
+  gibt es keine Schlagschatten mehr, weil sie durchscheinen würden.
+- Mit „Glass Effect“ aus oder Ecken „Chamfered“ bleibt das alte, deckende Aussehen.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 3 und 2): Hub, Mods, Options, Settings, Profil, HUD-Editor und
+Pixel-Schrift-Rückfall; Vergrößerung von Ecken und Logo zeigt geglättete Kanten.
+
+## Update 4.2.0: Glatte Schrift und Linien-Icons
+
+Menü, HUD-Editor und HUD-Karten benutzen jetzt statt der Minecraft-Pixelschrift eine glatte Schrift und dünne
+Linien-Icons wie in den Design-Vorlagen.
+
+### Schriften
+- **Inter** (Medium für Text, SemiBold für Titel, Namen, Buttons, Chips und Werte), SIL Open Font License 1.1.
+- **Lucide** Icon-Schrift (`lucide.ttf`, lucide-static 1.87.0), ISC-Lizenz.
+- Beide liegen als TTF in `assets/goonclient/font/` und sind dort als Minecraft-Schriften eingetragen (`ui.json`,
+  `ui_bold.json`, `icons.json`, Typ `ttf`, Oversample 6, damit sie auch bei großer GUI-Skalierung scharf bleiben).
+  Zeichen, die Inter nicht hat, kommen aus der normalen Minecraft-Schrift. Die Lizenztexte liegen daneben
+  (`LICENSE-Inter.txt`, `LICENSE-lucide.txt`).
+
+### Code
+- `UiFont`: zeichnet, misst und kürzt Text in der glatten Schrift (oder in der Pixelschrift, wenn sie aus ist), mit
+  kleinem Zwischenspeicher. `UiContext.text/width/trim/scaledText` laufen darüber; neu sind `textBold`,
+  `textCenteredBold`, `widthBold`, `scaledWidth`. Auch `TextWrap`, Suchfeld, Textfelder, Rechner und HUD-Editor nutzen
+  die passenden Breiten.
+- `IconGlyphs`: welches Lucide-Zeichen zu welchem `Icon` gehört (63 Icons). `Icon.draw` zeichnet das Linien-Icon im
+  selben Feld; die Halloween-Pixelbilder und das alte G-Logo bleiben Pixel-Art. Neu: `Icon.drawSized` für stufenlose Größen.
+- Mods-Karten wie in der Vorlage: Icon-Feld 14 px, Name, Status und die Pille „Options“ rechts daneben.
+- Schalter im runden Stil: aus = heller grauer Knopf links (ohne Ring), an = weiße Spur mit schwarzem Knopf.
+- Keystrokes: runde dunkle Tasten, gedrückt hell mit dunkler Schrift, Buchstaben in Inter.
+
+### Einstellung
+**Smooth Font** (Settings, Standard an). Aus = alles wieder in der Minecraft-Pixelschrift mit Pixel-Icons.
+
+### Tests
+`UiDesignTest`: jedes Icon (außer der Pixel-Kunst) hat ein Linien-Zeichen im Private-Use-Bereich, die Schrift-Dateien
+aus den JSONs existieren, die Lizenzen liegen bei. Spieltest mit Screenshots (GUI-Scale 2 und 3, glatte Schrift und
+Pixel-Rückfall).
+
+## Update 4.1.0: Neues Design (monochrom, Hub, Mods-Fenster, HUD-Karten)
+
+Das Aussehen folgt jetzt den vier Design-Vorlagen: dunkle Grautöne, Weiß als Akzent, runde Glasflächen. Die Sprache bleibt
+Englisch. Cosmetics gibt es weiterhin nicht.
+
+### Hub (Menütaste)
+Die Menütaste öffnet zuerst den neuen `HubScreen`: weichgezeichnetes Spiel, Würfel-Logo mit herunterlaufender Farbe
+(`CubeLogo`, zeilenweise gezeichnet, keine Textur), Titel „GoonClient“ / „Mod Menu“, drei Kacheln **Mods**, **HUD Editor**,
+**Profile** (gewählt = weiß mit dunkler Schrift), „Back to game“ und unten „<Taste> opens and closes the menu“
+(Tastenname aus der Einstellung). Pfeiltasten wählen, Enter öffnet, Esc oder die Menütaste schließen.
+
+### Mods-Fenster (`ClientScreen`)
+- Abgerundetes dunkles Glasfenster. Links: Würfel-Logo mit „GoonClient“ (Klick = What's new), Navigations-Pillen
+  (aktiv = weiß), unten „Profile“ mit dem Minecraft-Namen.
+- Einträge: Mods, HUD Editor, Profile, Waypoints, Pack Mixer, Settings, About. Die alte Startseite und die einzelnen
+  Kategorie-Seiten sind in der Mods-Seite aufgegangen.
+- Großer Seitentitel, rechts die Suche „Search mods“ (filtert das Mods-Raster; die Trefferliste für Einstellungen und
+  Seiten erscheint, solange das Suchfeld aktiv ist). Runder Schließen-Knopf außen oben rechts (bei zu wenig Platz innen),
+  darunter „ESC closes the menu“. Beta-Schild, Fußzeile und Einklapp-Knopf sind weg.
+- Volle Ansicht mit Beschriftungen jetzt schon ab 560 x 300 (vorher 620 x 320), damit GUI-Scale 3 auf 1080p sie zeigt.
+
+### Mods-Seite (`ModsPage`)
+- Filter-Chips: All, je Kategorie, Gadgets (aktiv = weiß).
+- Karten in bis zu drei Spalten: Icon-Feld (weiß = an), Schalter oben rechts (weiße Spur, schwarzer Knopf), Name,
+  „On“/„Off“, Knopf „Options“. Rechtsklick: Ein/Aus, Options, Einstellungen zurücksetzen.
+- **Optionsansicht:** „< Back“ (oder Esc), Beschreibung, links eine große Vorschau (HUD-Elemente live über
+  `HudModule.renderPreview`, sonst das Icon), darunter „Position in HUD“ (öffnet den HUD-Editor, zurück geht es wieder in
+  diese Optionen), rechts „Enabled“ und alle Einstellungen, unten rechts „Save“ (speichert sofort, kurz „Saved“).
+
+### Profil (`ProfilePage`)
+Kopf aus dem eigenen Skin, Minecraft-Name, UUID, Version von GoonClient und Minecraft, wie viele Mods und HUD-Elemente an
+sind, Datenordner mit „Open folder“. Nur Anzeige, kein Profilwechsel.
+
+### HUD-Editor
+Werkzeugleiste oben in der Mitte: „HUD Editor“, **Reset** (zweimal klicken: alle HUD-Elemente auf ihre Standardposition,
+`HudModule.resetPosition`), **Back to menu**, **Save** (weiß). Das gewählte Element hat eine weiße, runde Kontur.
+Zurück geht es dorthin, woher der Editor kam (Hub oder Mods-Fenster).
+
+### HUD-Karten
+Neue Einstellung **HUD Style** (Settings): `Cards` (Standard) oder `Classic`. Im Karten-Stil zeigen Text-HUD-Elemente
+(FPS, CPS, XYZ, TPS, Biome ...) eine kleine graue Beschriftung über einem großen Wert. Die Aufteilung macht `HudCardText`
+(„XYZ: 1 / 2 / 3“ → XYZ + Wert, „120 FPS“ → FPS + 120, sonst der Modulname). Custom Text bleibt immer eine Zeile.
+
+### Farben
+`Theme.DEFAULT` heißt jetzt „Goon Mono“: Hintergrund `#141414`, Panel `#1E1E1E`, helles Panel `#2A2A2A`, Akzent
+`#F2F2F2`, Text Weiß, gedämpfter Text `#A3A3A3`. Alle Widgets leiten ihre Farben wie bisher daraus ab.
+
+### Tests
+- `FeatureLogicTest`: neue Prüfungen für `HudCardText`.
+- `UiDesignTest`: erwartet das Aussehen „Goon Mono“ (Kontrastprüfungen laufen wie vorher).
+- Spieltest mit Screenshots (1920 x 1080, GUI-Scale 3 und 4): Hub, Mods, Optionen (Keystrokes, FPS), Profil, Settings,
+  HUD-Editor, HUD im Spiel.
 
 ## Update 4.0.1: Testläufe lassen echte Launcher-Ordner in Ruhe
 
