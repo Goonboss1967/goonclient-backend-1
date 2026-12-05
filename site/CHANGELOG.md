@@ -51,18 +51,18 @@ src/client/java/com/goonclient/
     module/impl/ BuiltInModules (hier neue Module eintragen), SaturationModule, MotionBlurModule, HUD-Module ...
     render/      PostEffects (steuert Saturation + Motion Blur als Post-Processing)
     gadgets/     Gadget, GadgetManager, SessionTimerGadget, CalculatorGadget
-    cosmetics/   Theme, Cosmetic, CosmeticsManager (10 Themes, Effekte: Glow, Pulse, Particles, Rainbow)
     keybind/     KeybindManager (Menütaste + Modul-Tasten)
     hud/         HudManager (zeichnet HUD-Module und den Post-Effect-Pass)
-    gui/         ClientScreen, Sidebar, UiContext, Icon
-    gui/pages/   Page, ModuleTab (Karten-Raster + Seitenpanel), HomePage, CosmeticsPage, SettingsPage,
+    gui/         CoverFlowScreen, HubScreen (Menütaste), ModsSwipeScreen (Mods), PageScreen (eine Seite allein), HudEditorScreen, CubeLogo, UiContext, UiFont, Icon, IconGlyphs, SmoothIcons
+                 widget/CoverFlow (Swipe-Karussell)
+    gui/design/  Design, UiLayout, UiPalette, Theme (ein festes Aussehen: Theme.DEFAULT, monochrom)
+    gui/pages/   Page, ModsPage (Filter, Karten, Optionsansicht), SettingsPage, WaypointsPage, PackMixerPage,
                  AboutPage + AboutTexts (hier die 100 Sätze ändern)
-    gui/widget/  ModuleCard, SettingsPanel, SearchBar, ScrollPane, SettingRenderer, CardList
+    gui/widget/  SearchBar, ScrollPane, SettingRenderer, CardList
     gui/widget/settings/  ein Widget pro Einstellungstyp (Boolean, Slider, Number, Mode, Color, Keybind, Text, Button)
     util/        Animation, ColorUtil, TextWrap, RenderUtil, KeyUtil, ClientInfo, ExpressionParser (Rechner)
-src/main/java/com/goonclient/network/   CosmeticsPayload + CosmeticsRelay (Protokoll und Server-Weiterleitung, läuft auf Client UND Server)
 src/client/resources/assets/goonclient/
-    textures/cape/  5 Cape-Texturen (erzeugt mit tools/generate_capes.py)
+    font/ + textures/font/  Script-Schrift (Logo), Inter (ui.json, ui_bold.json) und Lucide-Icons (icons.json) mit Lizenzen
     shaders/post/   saturation.fsh, blur_blend.fsh, copy.fsh
     post_effect/    302 vorgefertigte Effekt-Varianten (Sättigung, Blur, Helligkeit/Kontrast) (erzeugt mit tools/generate_post_effects.py)
 tools/generate_post_effects.py   erzeugt die post_effect-JSONs neu (z. B. andere Blur-Stufen)
@@ -116,42 +116,24 @@ javac -d out src/client/java/com/goonclient/util/ExpressionParser.java tools/Exp
 java -cp out ExpressionParserTest
 ```
 
-## 9. Goon Cosmetics (Capes, Badges, animierte Namensschilder)
+## 9. Cosmetics, Socials und Themes (entfernt in 4.0.0)
 
-Menü-Tab **Goon Cosmetics**. Oben steht immer die Live-Vorschau (Cape, Name, Badge, Namensschild). Darunter die Bereiche
-**Capes**, **Badges**, **Animated Nametags**, **Effects & Themes** und **Settings**.
-
-- **Capes**: Design anklicken (Vorschau), dann "Equip". "Remove cape" nimmt sie ab. Cape und Badge sind jetzt **standardmäßig an**
-  (vorher waren sie aus und in einer eingeklappten Karte versteckt, das war der Hauptgrund für "unsichtbar").
-- **Badges**: Stil wählen (Star, Diamond, Heart, Tag, Crown, Bolt oder **Custom** mit eigenem Text bis 8 Zeichen), Farbe, Position (vor/nach dem Namen).
-- **Animated Nametags**: Rainbow, Gradient, Pulse, Wave, Glow, RGB, Static; zwei Farben, Geschwindigkeit, "Animate" (aus = Standbild), Fett.
-- **Settings**: was du von anderen sehen willst (Capes/Badges/Namensschilder getrennt), Namensschild über dem Kopf / im Chat, eigenes Namensschild
-  in der Third-Person-Ansicht, Reichweite. Darunter eine Diagnose, die zeigt, ob die Mixin-Eingriffe in deiner Minecraft-Version laufen.
-
-**Wer sieht was (wichtig):** Du siehst alles immer an dir selbst, auch ohne Server-Unterstützung. Andere GoonClient-Spieler sehen es nur, wenn
-**auf dem Server GoonClient installiert ist** (der Server leitet die Daten weiter; Kanal `goonclient:cosmetics`, Protokoll 2) oder im
-Einzelspieler mit "Für LAN öffnen". Auf reinen Vanilla-Servern ist das technisch nicht möglich. Spieler ohne GoonClient bekommen nie Pakete.
-Der Client sendet Änderungen sofort (höchstens alle 0,6 s) und zur Sicherheit alle 60 s erneut.
-
-Grenzen: Das Namensschild ist ein Text mit einer Farbe pro Buchstabe. Deshalb gibt es **keine** frei einstellbare Transparenz, Größe und Höhe
-(das ginge nur mit einem eigenen Nametag-Renderer). Im Chat ist das Namensschild ein Standbild. Der Chat-Absender wird anhand des Namens am Anfang der
-Nachricht erkannt (Minecraft liefert dem Client den Absender dort nicht als eigenes Feld), und nur für Spieler, deren Name der Client schon kennt
-(in Reichweite gesehen).
+Seit Version 4.0.0 gibt es keine Cosmetics (Capes, Badges, Nametags, Hüte, Flügel, Auren, Pets, Mounts, Emotes, Himmel, Schriften),
+keine Socials (Freunde, Chat) und keine Themes mehr, ebenso kein Coin-System (Shop, Inventar, Battle Pass, Seasons, Missionen,
+Events, Geschenke, Codes, Admin-Panel). Das Menü hat ein festes Aussehen (`gui/design/Theme.DEFAULT`). Details: Abschnitt
+„Update 4.0.0“ weiter unten.
 
 ## 10. Sounds
 
 Acht selbst synthetisierte, lizenzfreie Sounds (`tools/generate_sounds.py`, Ergebnis in `assets/goonclient/sounds/ui/*.ogg`): Menü öffnen, schließen,
-Modul an, Modul aus, Knopf, gespeichert ("Save now"), Profil-/Theme-Wechsel, Fehler. Der Öffnen-Sound läuft genau dort, wo die Menütaste das Menü öffnet,
+Modul an, Modul aus, Knopf, gespeichert ("Save now"), Profil-Wechsel, Fehler. Der Öffnen-Sound läuft genau dort, wo die Menütaste das Menü öffnet,
 also einmal pro Öffnen (nicht bei Fenstergrößen-Änderung). Einstellungen: Settings-Tab, Abschnitt **Sound Settings** (Gesamt an/aus, GUI-Sounds,
 Modul-Sounds, getrennte Lautstärke 0-100 %, reduzierter Modus, Vorschau-Knöpfe). Alles wird in der `config.json` gespeichert (Abschnitt `sounds`).
-Es gibt kein Profil-System im Client; der Profil-Sound läuft beim Wechsel von Theme oder Cape.
 
 ## 11. Tests ohne Minecraft
 
-```
-javac -d build/tools src/client/java/com/goonclient/util/ColorUtil.java src/client/java/com/goonclient/cosmetics/NametagColors.java src/client/java/com/goonclient/cosmetics/NameMatcher.java src/main/java/com/goonclient/network/CosmeticsRules.java tools/CosmeticsLogicTest.java
-java -cp build/tools CosmeticsLogicTest
-```
+Die Logik-Tests liegen in `tools/*Test.java` (z. B. `UiDesignTest`, `DataStorageTest`, `EnvironmentLogicTest`). Sie laufen gegen die
+kompilierten Klassen aus `build/classes/java/client` und `build/classes/java/main` (plus Gson im Klassenpfad).
 
 ## 12. Waypoints
 
@@ -455,6 +437,532 @@ Die Website läuft auf demselben Render-Server wie das Backend: **https://gooncl
 - **Server-Routen:** `/` (Seite), `/download` (neueste JAR, `?mc=<version>` für eine bestimmte Minecraft-Version),
   `/v1/site` (Version, Downloads je Minecraft-Version, Updates, Codes als JSON).
 - **Lokal ansehen:** `py -3 tools/backend/server.py --insecure --port 8097`, dann http://localhost:8097 öffnen.
+
+## Update 4.19.0: 3D-Vorschauen
+
+- Sechs Vorschauen in den Mod-Einstellungen sind jetzt **echtes 3D** mit den Minecraft-Modellen (dein Skin, Zombie,
+  Schwein) auf Gras- und Steinblöcken, aus einer leicht schrägen Kamera:
+  - **Free Look**: du läufst über eine Grasinsel (grüner Pfeil = Laufrichtung), der Kopf schaut sich um, ein heller
+    Fächer zeigt, wohin die Kamera blickt.
+  - **Pop Chams**: dein Spieler dreht sich langsam, der Geist (Wireframe, Outline oder Shell in deinen Farben) löst sich
+    ab, steigt auf und verblasst, auf Wunsch mit Eckpunkten und Partikeln.
+  - **Hitcolor**: dein Spieler schlägt einen Zombie, der in deiner Farbe und Stärke aufleuchtet.
+  - **Custom Hitboxes**: echte 3D-Kästen um Spieler, Zombie, Schwein und Item (Stil, Linienbreite, Füllung, Expand,
+    Augenhöhe und Blickrichtung wie eingestellt), die Kamera schwenkt langsam.
+  - **Totem Tweaks** und **Motion Blur**: dein 3D-Spieler, beim Motion Blur mit laufenden Beinen und Spur.
+- Technisch: ein eigener "Bild im Bild"-Renderer (wie Minecrafts Spielerbild im Inventar), über Fabric angemeldet, damit
+  mehrere 3D-Szenen pro Bild möglich sind.
+
+### Tests
+- `UiDesignTest`: der 3D-Renderer ist angemeldet, der Mixin eingetragen und die sechs Vorschauen nutzen eine 3D-Szene.
+- Spieltest mit Screenshots aller sechs 3D-Vorschauen zu drei Zeitpunkten.
+
+## Update 4.18.0: Detailliertere und ruhigere Vorschauen
+
+- Die Vorschauen in den Mod-Einstellungen sind neu gezeichnet, mit **echten Minecraft-Texturen**: dein eigener Skin
+  (ohne Welt Steve), Zombie, Schwein, Gras-, Erd-, Holz- und Laubblöcke, Items, die echte Hotbar und der echte Tooltip.
+- **Standbilder**, wo das reicht: Custom Crosshair (Blick ins Spiel mit Hotbar), Durability Viewer (Inventar mit
+  Tooltip und Mauszeiger), Armor Durability (Inventar mit Rüstung und Werkzeug), Custom Hitboxes (mit Farblegende),
+  Color Saturation, Stretched (normal und gestreckt nebeneinander), Item Scale, Waypoints und Calculator.
+- **Animiert** nur, was sich bewegt: Pop Chams, Hitcolor, Motion Blur (du läufst mit Spur), Block Highlight (der Rahmen
+  sitzt jetzt genau auf echten 3D-Blöcken), Totem Tweaks (mit Chat-Nachricht wie im Spiel), Drop Tweaks, Anti Elytra und
+  Free Look (von oben: der Körper läuft geradeaus, nur der Kopf schaut sich um).
+- Ruhigere Gestaltung: weiche Ränder, Beschriftungen als dezente Pillen, ganzzahlige Pixel-Größen (scharfe Figuren).
+
+### Tests
+- `UiDesignTest`: jede Mod ohne HUD-Vorschau und jedes Gadget hat weiter eine eigene Vorschau.
+- Spieltest mit Screenshots aller Vorschauen, animierte zu drei Zeitpunkten.
+
+## Update 4.17.0: Vorschau in den Mod-Einstellungen
+
+- Das große Feld links in den Einstellungen einer Mod zeigt jetzt eine **animierte Vorschau** dessen, was die Mod tut,
+  statt nur des Icons. Die Vorschau reagiert sofort auf die Einstellungen (Farben, Stil, Größen, Schalter).
+  Oben rechts steht, ob die Mod an oder aus ist.
+- Vorschauen für: Anti Elytra Armor Stand, Armor Durability Overlay, Block Highlight, Color Saturation (vorher/nachher),
+  Custom Crosshair (dein eigenes Fadenkreuz), Custom Hitboxes, Drop Tweaks (deine gesperrten Items in der Hotbar),
+  Durability Viewer (Tooltip), Free Look, Hitcolor, Item Scale, Motion Blur, Pop Chams (Wireframe, Outline, Shell),
+  Stretched Resolution, Totem Tweaks, Waypoints, Weather & Time (Himmel zur eingestellten Uhrzeit), Calculator und
+  Session Timer.
+- HUD-Mods zeigen sich jetzt immer live in der Vorschau, auch wenn sie aus sind.
+
+### Tests
+- `UiDesignTest`: Jede Mod ohne HUD-Vorschau und jedes Gadget hat eine eigene Vorschau.
+- Spieltest mit Screenshots aller Vorschauen (Pop Chams, Hitcolor, Totem Tweaks, Block Highlight, Color Saturation und
+  Anti Elytra zusätzlich zu mehreren Zeitpunkten der Animation).
+
+## Update 4.16.0: Drop Tweaks zeigt die ausgewählten Items
+
+- Im Kopf von „Hotbar Drop Tweaks“ und „Inventory Drop Tweaks“ stehen jetzt die ersten ausgewählten Items als kleine
+  Icons (mit „+N“, wenn es mehr sind) – auch wenn der Abschnitt zugeklappt ist.
+- Aufgeklappt gibt es die neue Leiste **„Selected (n)“** mit allen ausgewählten Items (bis zu zwei Reihen). Klick auf ein
+  Item gibt es wieder frei. Sind es mehr, zeigt der letzte Platz „+N“; ein Klick darauf schaltet das Raster auf
+  „nur ausgewählte“.
+- Neuer Knopf **„Only selected: On/Off“**: Das große Raster zeigt dann nur die ausgewählten Items (die Suche wirkt
+  weiterhin).
+
+### Tests
+- `FeatureLogicTest`: ausgewählte Items in Item-Reihenfolge, Platz für „+N“ in der Leiste.
+- Spieltest mit Screenshots: wenige ausgewählte Items, viele (mit „+N“) und „Only selected“.
+
+## Update 4.15.0: Update-Hilfe und Klick im Wisch-Menü
+
+### Warum kein Update-Fenster kam
+- Der Update-Server bietet zurzeit nur **3.101.0** an – die neuen JARs sind dort noch nicht angekommen. Deshalb sieht
+  niemand ein Update-Fenster. Der Client selbst funktioniert: mit den aktuellen Dateien bietet der Server 4.x an
+  (lokal geprüft, signiert).
+- Unter Settings → Updates steht jetzt **„Up to date, server only offers X“**, wenn der Server eine ältere Version hat
+  als dein Client – dann weißt du, dass das Hochladen noch fehlt.
+- Der Server findet die JAR jetzt auch, wenn sie im falschen Ordner gelandet ist (`site/`, neben `server.py` oder in
+  `downloads/` daneben) und schreibt beim Start ins Render-Log: `Site: update offered = X; JARs: ...`.
+- Neu: `py -3 tools/make_upload.py <version>` baut `dist/GoonClient-<version>-server-upload.zip` mit genau den Dateien
+  für GitHub (in der richtigen Ordnerstruktur) und einer Anleitung `SO_HOCHLADEN.txt`.
+
+### Wisch-Menü
+- Ein Klick auf eine Karte **daneben** wischt jetzt zu ihr hin (sie kommt nach vorne), statt sie sofort zu öffnen.
+  Erst ein Klick auf die vordere Karte öffnet die Einstellungen.
+
+### Tests
+- `FeatureLogicTest`: Klick öffnet nur die vordere, ruhende Karte.
+- `test_site.py`: Server findet falsch abgelegte JARs, `site/downloads` hat Vorrang, keine Pfad-Tricks.
+- Spieltest: Klick auf die nächste und vorherige Karte wischt, Klick auf die vordere öffnet das Modul.
+
+## Update 4.14.0: Farbverläufe, Ping-Anzeige und Pixel-Icons
+
+### Farbverlauf bei Farben
+- Im Farbwähler gibt es jetzt **„Gradient: On/Off“**: dann wählt man unter dem ersten Farbstreifen eine zweite Farbe,
+  rechts daneben ist eine Vorschau des Verlaufs. **„Flow: On/Off“** lässt den Verlauf langsam wandern.
+- HUD-Texte (FPS, XYZ, CPS, TPS, Ping, Biome, Server IP, Day, Custom Text, Weather & Time ...) zeigen den Verlauf über
+  den Text, in beiden HUD-Stilen (Cards und Classic). Mods, die die Farbe selbst wählen (TPS/Ping mit „Colored“),
+  bleiben dabei bei ihren Ampelfarben.
+- Dinge, die nur eine Farbe auf einmal zeichnen können, blenden langsam zwischen beiden Farben hin und her: Block
+  Highlight (Rahmen und Füllung), Custom Hitboxes (alle drei Farben), Keystrokes, Direction, Potion Effects,
+  Pop Counter, Totem Counter (auch die Warnfarbe).
+- Nicht bei Hitcolor (die Treffer-Farbe ist eine einzige Textur), Waypoints und Pop Chams (hat schon „Use color 2“).
+- Alte Einstellungen bleiben gültig: ohne Verlauf wird die Farbe wie bisher als Zahl gespeichert.
+
+### Ping-Anzeige
+- Neues HUD-Modul **Ping** (oben rechts): zeigt deinen Ping zum Server in Millisekunden („Ping: 42 ms“). „Colored“:
+  grün bis 80 ms, gelb bis 150 ms, darüber rot. In Einzelspieler-Welten steht dort 0 ms.
+
+### Icons auch ohne Smooth Font alle verschieden
+- Die zwölf neuen Icons aus 4.13.0 und das Ping-Icon (WLAN) haben eigene 9x9-Pixel-Grafiken. Damit hat jede der 36 Mods
+  auch mit ausgeschalteter „Smooth Font“ ein eigenes Icon.
+
+### Tests
+- `FeatureLogicTest`: Verlauf nur wo erlaubt, Enden und Mitte, Hin-und-her-Blenden, Flow bewegt, Speichern/Laden
+  (neues und altes Format), Zurücksetzen; Ping-Text und -Farben.
+- `UiDesignTest`: alle Mod-Icons verschieden, sowohl als Pixel-Grafik als auch als glattes Icon.
+- Spieltest: Ping zeigt in der Welt „Ping: N ms“; Screenshots der Pixel- und der glatten Icons, des HUD mit Verlauf
+  (Cards und Classic), des Farbwählers mit Verlauf und der Ping-Einstellungen.
+
+## Update 4.13.0: Ganze Mod-Namen und eigene Icons
+
+### Mod-Namen auf den Karten
+- Lange Namen im Mods-Swipe-Menü werden nicht mehr mit „...“ abgeschnitten („ARMOR DURABILITY OV...“). Ein Name wird
+  erst etwas kleiner geschrieben und, wenn das nicht reicht, an einem Leerzeichen sauber auf zwei Zeilen umgebrochen
+  („ARMOR DURABILITY / OVERLAY“). Das gilt auch für die kleineren Karten links und rechts und bei jeder GUI-Größe.
+- Neu: `gui/widget/CardTitle` (reine Logik: eine oder zwei Zeilen, ausgewogene Trennung, einzelne Wörter werden nie
+  getrennt).
+
+### Ein eigenes Icon für jede Mod
+- Alle 35 Mods und Gadgets haben jetzt ein eigenes Icon, keins kommt doppelt vor. Neu: TPS (Puls-Linie), Server IP
+  (Server), Weather & Time HUD (Wolke mit Sonne), Weather & Time Changer (Sonne und Mond), Free Look (Auge im Rahmen),
+  Block Highlight (gestrichelter Rahmen), Armor Durability Overlay (halber Schild), Totem Tweaks (Zauberstab),
+  Pop Chams (Geist), Pop Counter (#), Anti Elytra Armor Stand (Feder), Session Timer (Stoppuhr).
+- Ohne „Smooth Font“ (Pixel-Icons) zeigen die neuen Icons die Pixel-Grafik eines ähnlichen Icons.
+
+### Behoben
+- Das Mods-Swipe-Menü merkt sich wieder, bei welcher Mod man zuletzt war (vorher sprang es beim Öffnen immer an den
+  Anfang, weil die Auswahl vor dem ersten Zeichnen auf 0 begrenzt wurde).
+
+### Tests
+- `FeatureLogicTest`: kurze Titel bleiben einzeilig, etwas lange werden nur verkleinert, lange werden ohne Wortverlust
+  ausgewogen umgebrochen, einzelne Wörter nie getrennt.
+- Spieltest: alle 35 Icons verschieden und alle als glattes Icon vorhanden; Screenshots aller Icons und der Karten
+  (Armor Durability Overlay, Anti Elytra Armor Stand, Weather & Time Changer, Stretched Resolution, Pop Chams) bei
+  GUI-Größe 2, 3 und 4.
+
+## Update 4.12.0: Anti Elytra Armor Stand
+
+### Anti Elytra Armor Stand
+- Neue Mod in der Kategorie **Tweaks** (Icon: Rüstung).
+- Ist sie an, kann man keine Elytra mehr auf einen Rüstungsständer packen: Rechtsklick mit einer Elytra in der Hand
+  (Haupt- oder Nebenhand) auf einen Rüstungsständer passiert nicht. Die Elytra bleibt in der Hand und wird dabei auch
+  nicht selbst angezogen.
+- Alles andere funktioniert wie immer: andere Rüstung kommt auf den Ständer, mit leerer Hand nimmt man Sachen herunter.
+- „Show message“: kurze Meldung über der Hotbar („elytra kept“).
+- Gesperrt wird auf dem eigenen Client, bevor etwas zum Server geht (`MultiPlayerGameModeMixin`, `interactAt` und
+  `interact`).
+
+### Tests
+- `FeatureLogicTest`: Elytra gesperrt, Mod aus, andere Rüstung, leere Hand, andere Entities.
+- Spieltest in einer Survival-Welt (Prüfung auf dem Server): Mod an + Elytra: Ständer bleibt leer, Elytra bleibt in der
+  Hand und ist nicht angezogen; Diamant-Brustpanzer kommt weiter auf den Ständer; Mod aus: Elytra landet auf dem Ständer.
+  Screenshots von Meldung, Mods-Menü und Einstellungen.
+
+## Update 4.11.0: Übersichtlichere Einstellungen
+
+### Weniger auf einmal, trotzdem alles einstellbar
+- Es wurde **keine Einstellung entfernt**. Selten gebrauchte Einstellungen stehen jetzt eingeklappt unter
+  **„More options (n)“** am Ende der Liste (Klick klappt auf, „Fewer options“ klappt wieder zu; die Zahl zeigt, wie viele
+  es sind). Das gilt für die Mod-Einstellungen, die allgemeinen Einstellungen und die Sound-Einstellungen.
+- Einstellungen, die gerade nichts bewirken, werden ausgeblendet und erscheinen automatisch, sobald sie wirken
+  (Beispiele: „Time (ticks)“ nur bei Time mode „Fixed“, „Cycle speed“ nur bei „Cycle“, „Intensity“ nur bei Regen,
+  Gewitter oder Schnee, „Fog strength“ nur bei Nebel, „Rainbow speed“ nur mit Rainbow, Füll-Einstellungen nur bei
+  einem Stil mit Füllung, Pop-Chams-Wireframe-Regler nur bei „Wireframe“, „Thickness“ nur bei „Shell“).
+- **Weather & Time Changer**: die vier Quick-time-Knöpfe sind eine Zeile („Morning, Noon, Evening, Night“). Statt
+  33 Zeilen sind anfangs 9 zu sehen, der Rest unter „More options“ bzw. abhängig vom Modus.
+- **Pop Chams**: Farben passend zu den Schaltern (Color 2 nur mit „Use color 2“, Relation-Farben nur mit „Color by
+  relation“, keine Farbwahl bei Rainbow). Statt 31 Zeilen anfangs 14.
+- **Hitcolor**: ein Farbwähler statt drei Reglern Rot/Grün/Blau. Die bisher eingestellte Farbe wird übernommen.
+- **Sound Settings**: ohne Sounds nur der Hauptschalter; acht Vorschau-Zeilen sind jetzt zwei Knopfzeilen.
+- **Settings**: Menu Opacity, Density, Corners, Background Grid, Reduce Animations und Animation Speed unter
+  „More options“ (die beiden Animations-Regler nur, wenn Animationen an sind).
+- Außerdem aufgeräumt: Block Highlight, Custom Hitboxes, Item Scale (Offsets), Waypoints, Totem Tweaks,
+  Armor Durability Overlay, Durability Viewer.
+
+### Technik
+- `Setting.setAdvanced` / `Setting.advanced(...)` und `Setting.showWhen(...)` (Bedingung; schlägt sie fehl, bleibt die
+  Einstellung sichtbar). `SettingRenderer` zeigt nur sichtbare Einstellungen und die Zeile „More options“;
+  `heightOf` rechnet genauso.
+- Neu: `ButtonsSetting` (mehrere Knöpfe in einer Zeile, wird nicht gespeichert), `ModeSetting.is(...)`.
+
+### Tests
+- `FeatureLogicTest`: Bedingungen, „More options“-Markierung, fehlerhafte Bedingung, Knopfzeile wird nicht gespeichert.
+- Spieltest: Aufklappen macht die Liste höher, Zuklappen wieder gleich hoch; alte Hitcolor-Werte (Rot/Grün/Blau) werden
+  übernommen, ein neuer Farbwert hat Vorrang. Screenshots: Settings zu/auf, Weather & Time (Vanilla bzw. Fixed + Regen),
+  Pop Chams, Hitcolor, Block Highlight.
+
+## Update 4.10.0: Neue Kategorie „Tweaks“ mit Drop Tweaks
+
+### Drop Tweaks
+- Neue Mod in der neuen Kategorie **Tweaks** (eigener Filter-Chip im Mods-Swipe-Menü, Icon: Schloss).
+- Ist Drop Tweaks an, lassen sich ausgewählte Items nicht wegwerfen. Zwei getrennte Listen:
+  - **Hotbar Drop Tweaks**: Wegwerfen mit der Drop-Taste (Q bzw. Strg+Q) im Spiel, also das Item in der Hand.
+  - **Inventory Drop Tweaks**: Wegwerfen in einem offenen Inventar oder Behälter: Q bzw. Strg+Q über einem Slot und
+    ein Item außerhalb des Fensters loslassen (es bleibt dann am Mauszeiger).
+- Auswahl in den Einstellungen der Mod: zwei aufklappbare Abschnitte mit der Anzahl gesperrter Items und einem Pfeil.
+  Aufgeklappt: Suche („Search items & blocks ...“), „Select all“ / „Select none“ (für alle Items bzw. alle
+  Suchtreffer), „Sync with hotbar“ / „Sync with inventory“ (sperrt genau die Items, die man gerade dort hat), die Zeile
+  „X of N blocked | Results: N“ und ein Raster aller Items, die man in Survival bekommen kann (Blöcke, Waffen,
+  Werkzeuge, Essen ...; ohne Spawn-Eier, Befehlsblöcke, Barrier, Bedrock usw.). Klick sperrt bzw. gibt frei,
+  gesperrte Items sind rot hinterlegt. Das Raster scrollt mit dem Mausrad für sich, am Ende scrollt die Seite weiter.
+- „Show message“: kurze Meldung über der Hotbar, wenn ein Drop gesperrt wurde.
+- Gesperrt wird auf dem eigenen Client, bevor die Aktion zum Server geht (`mixin/LocalPlayerDropMixin`,
+  `mixin/MultiPlayerGameModeMixin`); die Listen werden mit der Konfiguration gespeichert (`settings/ItemSetSetting`).
+- Nicht abgedeckt: das Creative-Inventar (wirft Items auf eigenem Weg weg).
+
+### Technik
+- `UiContext.scrollRegion`: Bereiche mit eigenem Scrollen innerhalb einer Einstellungsliste.
+- `SearchBar.placeholder(...)`: eigener grauer Text im leeren Suchfeld.
+
+### Tests
+- `FeatureLogicTest`: Survival-Items (normale und seltene Items ja; Befehlsblöcke, Spawn-Eier, Bedrock, Luft nein; Items
+  anderer Mods ja), Sperre an/aus, leere Hand, Zählen.
+- Spieltest in einer Survival-Welt (Prüfung auf dem Server): gesperrtes Schwert bleibt bei Q in der Hotbar, Erde wird
+  geworfen; gesperrtes Totem wird im Inventar weder mit Q noch außerhalb des Fensters geworfen (bleibt am Mauszeiger),
+  Bruchstein schon; Mod aus = alles wird geworfen. Screenshots von Meldung, Mods-Menü und Einstellungen.
+
+## Update 4.9.0: Menü wirklich flüssig (statt ~20 FPS)
+
+- Ursache der niedrigen Bildrate im Menü: Runde Flächen, Verläufe und Konturen wurden Pixelzeile für Pixelzeile
+  gezeichnet (jede Zeile ein eigenes Rechteck). Bei großen Karten in 1080p waren das tausende Zeichenaufrufe pro Bild.
+- Neu: `util/CornerTextures` berechnet die vier Ecken einmal als kantengeglättete Textur (echte Flächendeckung, 4 x 4
+  Abtastpunkte je Pixel), für Flächen und für Konturen jeder Dicke. `RenderUtil.roundedRect`, `roundedGradient` und
+  `roundedOutline` zeichnen damit 4 Ecken + 3 bzw. 4 Rechtecke statt einer Operation pro Zeile. Die Texturen werden
+  nach Radius (Viertelpixel) wiederverwendet; höchstens 384 bleiben im Speicher, die ältesten werden freigegeben.
+  Geht etwas schief, wird wie bisher Zeile für Zeile gezeichnet.
+- Gemessen im Spieltest (1920x1080, GUI-Scale 3, ohne FPS-Limit, Testrechner): Hub 23 → 310 FPS, Mods 16 → 496,
+  Settings 26 → 591, Einstellungen einer Mod 9 → 653.
+
+### Tests
+Spieltest mit Screenshots wie in 4.8.0 (Ecken weiterhin glatt, 3-fach vergrößert geprüft), FPS-Messung vorher/nachher,
+Prüfung des 120-FPS-Limits im Menü.
+
+## Update 4.8.0: Menü mit 120 FPS
+
+- Solange ein GoonClient-Bildschirm offen ist (Hub, Mods, Einstellungen einer Mod, Seiten, HUD-Editor), läuft das Spiel
+  mit mindestens 120 Bildern pro Sekunde, oder mit dem eigenen höheren Limit aus den Videoeinstellungen
+  (`mixin/FramerateLimitTrackerMixin`). Minecraft drosselt Menüs sonst auf 60 FPS (außerhalb einer Welt) bzw. auf 30/10,
+  wenn man eine Weile nichts drückt. Nur ein minimiertes Fenster bleibt gedrosselt. Mit VSync bleibt es bei der
+  Bildwiederholrate des Monitors.
+- Alle Menü-Animationen (Hover, Ein-/Ausblenden, Swipe-Karussell) gleiten jetzt exponentiell und damit bei 60, 120 oder
+  240 FPS gleich schnell und gleich weich.
+
+### Tests
+Spieltest wie in 4.7.0; zusätzlich geprüft: mit FPS-Limit 60 liefert Minecraft im GoonClient-Menü 120, nach dem
+Schließen wieder 60.
+
+## Update 4.7.0: Glatte Icons
+
+- Die Linien-Icons waren groß (z. B. auf den Swipe-Karten) treppig: Minecraft legt jedes Zeichen der Icon-Schrift nur
+  einmal klein ab (9 x 6 = 54 Pixel) und vergrößert es ohne Glättung.
+- Neu: `gui/SmoothIcons` rastert jedes Icon selbst aus der Lucide-Schrift (stb_truetype, Kantenglättung über die echte
+  Flächendeckung) in mehreren Auflösungen (16 bis 512 Pixel) und zeichnet es mit linearer Filterung. Gewählt wird immer
+  die kleinste Stufe, die mindestens so groß ist wie das Icon auf dem Bildschirm in echten Pixeln. Die Texturen
+  entstehen erst, wenn ein Icon in dieser Größe gebraucht wird.
+- Gilt für alle Icons der Oberfläche mit „Smooth Font“. Klappt das Rastern nicht, wird wie bisher über die Schrift
+  gezeichnet.
+- Die Icons auf den Swipe-Karten sitzen jetzt genau mittig im Bild-Feld.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4) wie in 4.6.0, dazu eine 3-fache Vergrößerung eines
+Karten-Icons (glatte Kanten, keine Treppen).
+
+## Update 4.6.0: Größere Glas-Karten im Swipe-Menü
+
+- Die Karten im Hub der Menütaste und im Mods-Swipe-Menü sind deutlich größer (bis zu 58 % der Bildschirmhöhe,
+  höchstens 240 Pixel hoch); Titel, Unterzeile und ON/OFF-Pille wachsen mit der Karte mit.
+- Neues Glas-Design: Die Karten sind durchscheinend getönt statt fast deckend, mit hellem Schimmer von oben, hellerer
+  Kante und einer feinen Glanzlinie oben. Das „Bild“-Feld ist dunkles, durchsichtiges Glas mit dünnem Rand.
+- Der dunkle Verlauf hinter dem Karussell ist leichter, damit mehr vom Spiel durchscheint.
+- Die äußeren Karten liegen etwas weiter auseinander, damit sie sich durch das Glas weniger überlagern; ihre Titel
+  werden kürzer gekürzt, damit nichts unter der vorderen Karte liegt.
+- Bei Mods mit ON/OFF-Pille rückt das Icon etwas nach unten, damit es die Pille nicht berührt (z. B. GUI-Scale 4).
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4): Hub, Hub nach dem Blättern, Mods, Mods nach dem
+Blättern, Einstellungen nur einer Mod, Rückweg ins Swipe-Menü (geprüft), Settings-Seite allein.
+
+## Update 4.5.0: Cover-Flow-Karussell, kein Fenster-Menü mehr
+
+### Fenster-Menü entfernt
+- Das große Fenster mit Leiste, Suche und Seiten (`ClientScreen`, `Sidebar`) ist komplett weg.
+- Ein Klick auf eine Mod im Swipe-Menü zeigt **nur die Einstellungen dieser Mod** (`PageScreen.modSettings`): Glasfläche
+  mit großem Titel, Zurück-Knopf (X), Beschreibung, Vorschau, „Position in HUD“, alle Einstellungen und „Save“.
+  „Back“, X und Esc führen zurück ins Swipe-Menü, an dieselbe Karte und denselben Filter. Auch der Rückweg aus dem
+  HUD-Editor und aus dem Fadenkreuz-Editor landet wieder dort.
+- Waypoints, Pack Mixer, Settings und About sind jetzt Karten im Hub und öffnen sich ebenfalls allein (`PageScreen`).
+
+### Cover-Flow-Design (Hub der Menütaste und Mods)
+- `widget/CoverFlow`: die gewählte Karte groß und vorne in der Mitte, die Nachbarn kleiner, etwas schmaler (wie leicht
+  gedreht), abgedunkelt und dahinter, weiter außen noch kleiner und blasser.
+- Jede Karte: Glasrahmen mit heller Kante, großes dunkles „Bild“-Feld mit Linien-Icon, darunter der Titel in fetten
+  Großbuchstaben und eine graue Zeile. Mods zeigen eine Pille „ON“/„OFF“ (an = leuchtendes Feld, weißes Icon).
+- Blättern: Mausrad, Ziehen (rastet auf der nächsten Karte ein, mit Schwung, am Rand gebremst), Pfeiltasten oder A/D.
+  Erst beim Loslassen wird entschieden, ob es ein Klick (öffnen) oder ein Wischen war. Enter öffnet die vordere Karte.
+- Darunter eine schmale Fortschrittsleiste, die Zurück-Pille und ein Hinweis.
+- **Hub**: Logo (Klick = was ist neu), „GoonClient / Mod Menu“ und die Karten Mods, HUD Editor, Waypoints, Pack Mixer,
+  Settings, About. Das Update-Fenster erscheint jetzt hier.
+- **Mods**: Titel mit Anzahl, Filter-Chips (Hoch/Runter wechselt), eine Karte pro Mod, HUD-Element und Gadget.
+- `CoverFlowScreen` ist die gemeinsame Grundlage beider Bildschirme. Bei wenig Höhe (z. B. GUI-Scale 4) werden die
+  Karten kleiner und das Logo im Hub fällt weg.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4): Hub, Hub nach dem Blättern, Mods, Mods nach dem
+Blättern, Einstellungen nur einer Mod, Rückweg ins Swipe-Menü (geprüft), Settings-Seite allein.
+
+## Update 4.4.0: Swipe-Menü für die Mods, Profile entfernt
+
+### Profile entfernt
+- Die Kachel „Profile“ im Hub, der Eintrag „Profile“ in der Leiste des Fensters und der Name unten in der Leiste
+  sind weg. `ProfilePage` ist gelöscht. Der Hub hat jetzt die Kacheln **Mods** und **HUD Editor**.
+
+### Swipe-Menü (`ModsSwipeScreen`)
+Wer im Hub (Menütaste) auf **Mods** klickt, bekommt statt des großen Fensters ein Swipe-Menü im Stil des Hubs:
+- Würfel-Logo, Titel „Mods“ mit Anzahl („33 mods • 6 on“), darunter Filter-Chips (All, je Kategorie, Gadgets).
+- Eine Glasleiste mit einer großen Kachel pro Mod, HUD-Element und Gadget (alphabetisch): Icon-Feld (weiß = an),
+  Name (bei Bedarf zweizeilig) und Status mit Punkt (grün = an). Die Kachel unter der Maus wird hell wie im Hub.
+- Blättern: Mausrad (auch seitlich), Ziehen mit der Maus (mit Schwung, am Rand gebremst), Pfeil-Knöpfe links/rechts
+  (springen eine Seite weiter) oder Pfeiltasten. Hoch/Runter bzw. Tab wechseln den Filter, Enter öffnet.
+- Eine Leiste unter der Reihe zeigt, wo man gerade ist. Unten „Back“ (zurück zum Hub), Esc/Backspace ebenso;
+  die Menütaste schließt.
+- **Klick auf eine Kachel öffnet die Einstellungen der Mod** (die bekannte Optionsansicht mit Vorschau,
+  Ein/Aus-Schalter und allen Einstellungen). „Back“ bzw. Esc führt von dort wieder ins Swipe-Menü, an dieselbe
+  Stelle und mit demselben Filter. Auch über den HUD-Editor („Position in HUD“) bleibt dieser Rückweg erhalten.
+- In der Reihe wird erst beim Loslassen entschieden, ob es ein Klick (öffnen) oder ein Wischen war.
+
+Das Fenster mit Raster, Suche, Waypoints, Pack Mixer, Settings und About gibt es weiter (z. B. über die Optionsansicht).
+
+### Code
+- `ClientScreen.openOptionsFrom(item, back)`: öffnet die Optionsansicht mit eigenem Rückweg;
+  `ModsPage.setOnBack` führt „Back“/Esc dorthin.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 2, 3 und 4): Hub ohne Profile, Swipe-Menü, nach dem Mausrad,
+HUD-Filter, Optionen aus dem Swipe-Menü und Rückweg (geprüft, dass wieder das Swipe-Menü kommt), Fenster ohne Profile.
+
+## Update 4.3.0: Glas-Look und glatte Kanten
+
+Das Menü sieht jetzt aus wie aus Glas, und runde Ecken, Konturen, Pillen und das Würfel-Logo haben keinen
+Pixel-Treppenrand mehr.
+
+### Glatte Kanten
+- `RenderUtil.roundedRect`, `roundedGradient` und `roundedOutline` zeichnen in echten Bildschirmpixeln statt in
+  GUI-Pixeln (die bei GUI-Scale 3 drei Pixel groß sind). Die Skalierung kommt aus GUI-Scale mal Pose-Skalierung
+  (`RenderUtil.pixelScale`), funktioniert also auch mit der Menügröße und der HUD-Skalierung.
+- An jeder Kante bekommt das angeschnittene Randpixel nur so viel Deckkraft, wie der Kreis es abdeckt (Kantenglättung).
+- Konturen (`UiContext.roundOutline`, Auswahlrahmen im HUD-Editor) sind feine Linien von etwa einem halben GUI-Pixel.
+  Gerade Strecken werden als ein langer Streifen gezeichnet, damit es schnell bleibt.
+- `CubeLogo` wird ebenfalls in Bildschirmpixeln gezeichnet; die flachen 2:1-Kanten werden mit 4 Unterzeilen pro
+  Pixelzeile geglättet, die Tropfen haben runde Spitzen.
+
+### Glas-Look (Einstellung „Glass Effect“, Standard an)
+- `UiContext.frostPanel`: leicht getönte, durchscheinende Fläche, heller Schimmer nach oben, feine helle Kante und
+  Glanzlinie. Für das Hauptfenster (die Tönung folgt „Menu Opacity“), den Container im Hub und die Leiste im HUD-Editor.
+- Karten, Chips, Suchfeld, Options-Pillen, Vorschau, Einstellungs-Boxen, Profil, Schließen-Knopf und normale Buttons
+  sind jetzt heller, durchscheinender Hauch mit feiner heller Kante statt graue Flächen (`UiContext.surface()`,
+  `surfaceBox`, `card`, `button`).
+- Der abgedunkelte Hintergrund hinter dem Menü ist heller, damit die Welt (weichgezeichnet) durchscheint. Unter Glas
+  gibt es keine Schlagschatten mehr, weil sie durchscheinen würden.
+- Mit „Glass Effect“ aus oder Ecken „Chamfered“ bleibt das alte, deckende Aussehen.
+
+### Tests
+Spieltest mit Screenshots bei 1920x1080 (GUI-Scale 3 und 2): Hub, Mods, Options, Settings, Profil, HUD-Editor und
+Pixel-Schrift-Rückfall; Vergrößerung von Ecken und Logo zeigt geglättete Kanten.
+
+## Update 4.2.0: Glatte Schrift und Linien-Icons
+
+Menü, HUD-Editor und HUD-Karten benutzen jetzt statt der Minecraft-Pixelschrift eine glatte Schrift und dünne
+Linien-Icons wie in den Design-Vorlagen.
+
+### Schriften
+- **Inter** (Medium für Text, SemiBold für Titel, Namen, Buttons, Chips und Werte), SIL Open Font License 1.1.
+- **Lucide** Icon-Schrift (`lucide.ttf`, lucide-static 1.87.0), ISC-Lizenz.
+- Beide liegen als TTF in `assets/goonclient/font/` und sind dort als Minecraft-Schriften eingetragen (`ui.json`,
+  `ui_bold.json`, `icons.json`, Typ `ttf`, Oversample 6, damit sie auch bei großer GUI-Skalierung scharf bleiben).
+  Zeichen, die Inter nicht hat, kommen aus der normalen Minecraft-Schrift. Die Lizenztexte liegen daneben
+  (`LICENSE-Inter.txt`, `LICENSE-lucide.txt`).
+
+### Code
+- `UiFont`: zeichnet, misst und kürzt Text in der glatten Schrift (oder in der Pixelschrift, wenn sie aus ist), mit
+  kleinem Zwischenspeicher. `UiContext.text/width/trim/scaledText` laufen darüber; neu sind `textBold`,
+  `textCenteredBold`, `widthBold`, `scaledWidth`. Auch `TextWrap`, Suchfeld, Textfelder, Rechner und HUD-Editor nutzen
+  die passenden Breiten.
+- `IconGlyphs`: welches Lucide-Zeichen zu welchem `Icon` gehört (63 Icons). `Icon.draw` zeichnet das Linien-Icon im
+  selben Feld; die Halloween-Pixelbilder und das alte G-Logo bleiben Pixel-Art. Neu: `Icon.drawSized` für stufenlose Größen.
+- Mods-Karten wie in der Vorlage: Icon-Feld 14 px, Name, Status und die Pille „Options“ rechts daneben.
+- Schalter im runden Stil: aus = heller grauer Knopf links (ohne Ring), an = weiße Spur mit schwarzem Knopf.
+- Keystrokes: runde dunkle Tasten, gedrückt hell mit dunkler Schrift, Buchstaben in Inter.
+
+### Einstellung
+**Smooth Font** (Settings, Standard an). Aus = alles wieder in der Minecraft-Pixelschrift mit Pixel-Icons.
+
+### Tests
+`UiDesignTest`: jedes Icon (außer der Pixel-Kunst) hat ein Linien-Zeichen im Private-Use-Bereich, die Schrift-Dateien
+aus den JSONs existieren, die Lizenzen liegen bei. Spieltest mit Screenshots (GUI-Scale 2 und 3, glatte Schrift und
+Pixel-Rückfall).
+
+## Update 4.1.0: Neues Design (monochrom, Hub, Mods-Fenster, HUD-Karten)
+
+Das Aussehen folgt jetzt den vier Design-Vorlagen: dunkle Grautöne, Weiß als Akzent, runde Glasflächen. Die Sprache bleibt
+Englisch. Cosmetics gibt es weiterhin nicht.
+
+### Hub (Menütaste)
+Die Menütaste öffnet zuerst den neuen `HubScreen`: weichgezeichnetes Spiel, Würfel-Logo mit herunterlaufender Farbe
+(`CubeLogo`, zeilenweise gezeichnet, keine Textur), Titel „GoonClient“ / „Mod Menu“, drei Kacheln **Mods**, **HUD Editor**,
+**Profile** (gewählt = weiß mit dunkler Schrift), „Back to game“ und unten „<Taste> opens and closes the menu“
+(Tastenname aus der Einstellung). Pfeiltasten wählen, Enter öffnet, Esc oder die Menütaste schließen.
+
+### Mods-Fenster (`ClientScreen`)
+- Abgerundetes dunkles Glasfenster. Links: Würfel-Logo mit „GoonClient“ (Klick = What's new), Navigations-Pillen
+  (aktiv = weiß), unten „Profile“ mit dem Minecraft-Namen.
+- Einträge: Mods, HUD Editor, Profile, Waypoints, Pack Mixer, Settings, About. Die alte Startseite und die einzelnen
+  Kategorie-Seiten sind in der Mods-Seite aufgegangen.
+- Großer Seitentitel, rechts die Suche „Search mods“ (filtert das Mods-Raster; die Trefferliste für Einstellungen und
+  Seiten erscheint, solange das Suchfeld aktiv ist). Runder Schließen-Knopf außen oben rechts (bei zu wenig Platz innen),
+  darunter „ESC closes the menu“. Beta-Schild, Fußzeile und Einklapp-Knopf sind weg.
+- Volle Ansicht mit Beschriftungen jetzt schon ab 560 x 300 (vorher 620 x 320), damit GUI-Scale 3 auf 1080p sie zeigt.
+
+### Mods-Seite (`ModsPage`)
+- Filter-Chips: All, je Kategorie, Gadgets (aktiv = weiß).
+- Karten in bis zu drei Spalten: Icon-Feld (weiß = an), Schalter oben rechts (weiße Spur, schwarzer Knopf), Name,
+  „On“/„Off“, Knopf „Options“. Rechtsklick: Ein/Aus, Options, Einstellungen zurücksetzen.
+- **Optionsansicht:** „< Back“ (oder Esc), Beschreibung, links eine große Vorschau (HUD-Elemente live über
+  `HudModule.renderPreview`, sonst das Icon), darunter „Position in HUD“ (öffnet den HUD-Editor, zurück geht es wieder in
+  diese Optionen), rechts „Enabled“ und alle Einstellungen, unten rechts „Save“ (speichert sofort, kurz „Saved“).
+
+### Profil (`ProfilePage`)
+Kopf aus dem eigenen Skin, Minecraft-Name, UUID, Version von GoonClient und Minecraft, wie viele Mods und HUD-Elemente an
+sind, Datenordner mit „Open folder“. Nur Anzeige, kein Profilwechsel.
+
+### HUD-Editor
+Werkzeugleiste oben in der Mitte: „HUD Editor“, **Reset** (zweimal klicken: alle HUD-Elemente auf ihre Standardposition,
+`HudModule.resetPosition`), **Back to menu**, **Save** (weiß). Das gewählte Element hat eine weiße, runde Kontur.
+Zurück geht es dorthin, woher der Editor kam (Hub oder Mods-Fenster).
+
+### HUD-Karten
+Neue Einstellung **HUD Style** (Settings): `Cards` (Standard) oder `Classic`. Im Karten-Stil zeigen Text-HUD-Elemente
+(FPS, CPS, XYZ, TPS, Biome ...) eine kleine graue Beschriftung über einem großen Wert. Die Aufteilung macht `HudCardText`
+(„XYZ: 1 / 2 / 3“ → XYZ + Wert, „120 FPS“ → FPS + 120, sonst der Modulname). Custom Text bleibt immer eine Zeile.
+
+### Farben
+`Theme.DEFAULT` heißt jetzt „Goon Mono“: Hintergrund `#141414`, Panel `#1E1E1E`, helles Panel `#2A2A2A`, Akzent
+`#F2F2F2`, Text Weiß, gedämpfter Text `#A3A3A3`. Alle Widgets leiten ihre Farben wie bisher daraus ab.
+
+### Tests
+- `FeatureLogicTest`: neue Prüfungen für `HudCardText`.
+- `UiDesignTest`: erwartet das Aussehen „Goon Mono“ (Kontrastprüfungen laufen wie vorher).
+- Spieltest mit Screenshots (1920 x 1080, GUI-Scale 3 und 4): Hub, Mods, Optionen (Keystrokes, FPS), Profil, Settings,
+  HUD-Editor, HUD im Spiel.
+
+## Update 4.0.1: Testläufe lassen echte Launcher-Ordner in Ruhe
+
+### Problem
+Beim Spieltest für 4.0.0 hat die Daten-Wiederherstellung (`DataMigration`) die Ordner der echten Launcher auf dem Entwickler-PC
+durchsucht (z. B. Modrinth-Profile), von dort Daten in den Testordner kopiert und den gefundenen Ordner mit einer `owner.json`
+für das Testkonto markiert. Die Markierung wurde von Hand wieder entfernt.
+
+### Lösung
+`DataStore.otherLegacyDirs()` liefert jetzt eine leere Liste, wenn `DataHome.launcherScanAllowed(...)` nein sagt:
+- in der Entwicklungsumgebung (`runClient`, `runClientGameTest`: `FabricLoader.isDevelopmentEnvironment()`),
+- mit `-Dgoonclient.noLauncherScan=true` oder der Umgebungsvariable `GOONCLIENT_NO_LAUNCHER_SCAN=true` (oder `1`).
+
+Im normalen Spiel ändert sich nichts. Ohne Liste gibt es auch nichts zu kopieren oder zu markieren; die Import-Liste in den
+Einstellungen bleibt in Testläufen leer.
+
+### Tests
+`DataStorageTest`: neue Prüfungen für `launcherScanAllowed` (echtes Spiel, Entwicklung, beide Schalter, andere Werte).
+
+## Update 4.0.0: Reset – Cosmetics, Socials und Themes entfernt
+
+### Was passiert ist
+GoonClient wurde auf seine Werkzeuge zurückgesetzt. Ziel ist ein schlanker Tweaks-/Optimizer-Client; der Umbau dazu folgt in
+einem späteren Update. Dieses Update entfernt nur, es kommt nichts Neues dazu.
+
+**Komplett entfernt:**
+- **Cosmetics:** Capes, Badges, Nametags, Hüte, Flügel, Accessoires, Auren, Pets, Mounts, Plüschtiere, Emotes, eigene Himmel,
+  kaufbare Schriften, Chat-Animationen, Menü-Effekte (Glow, Pulse, Particles, Rainbow), Halloween- und Kirschblüten-Deko.
+- **Coin-System:** Goon Coins, Goon Shop, Inventar, Outfits, Wunschliste, Event-Shops, Battle Pass, Seasons (inkl. Animationen),
+  Missionen, tägliche Belohnung, Codes (`/redeem`), Geschenke, Coin-Meldung im HUD, Coins-Modul.
+- **Socials:** Freunde (Liste, Anfragen, Hervorhebung, Friends-Modul), Chat (Nachrichten, Sticker, Emojis, Banner).
+- **Themes:** Themes-Seite und alle Themes. Das Menü hat jetzt ein festes Aussehen (`Theme.DEFAULT`, dunkel mit violettem Akzent).
+  Dichte, Ecken, Glas-Effekt, Raster und Animationen bleiben einstellbar.
+- **Admin-Panel** und `/gc` (es gab nur noch Coins und Items zu verteilen).
+- **Online-Sync:** Der Client meldet sich nicht mehr beim GoonClient-Backend an (kein Online/Offline-Status mehr). Er fragt dort
+  nur noch nach Updates und lädt sie herunter.
+- **Netzwerk-Protokoll** `goonclient:cosmetics` (Client und Server-Teil).
+- Zugehörige Mixins (Spielermodell, Namen, Tab-Liste, Chat), Texturen (Capes, Auren, Accessoires, Pets, Chat), Schriften (außer der
+  Logo-Schrift), Himmel-Shader, Tests und Generator-Skripte.
+
+**Bleibt:** alle Module außer Coins, Friends und Emotes; Gadgets, HUD-Editor, Waypoints, Pack Mixer, Crosshair-Editor,
+Weather & Time Changer (ohne die Himmel-Empfehlung eines ausgerüsteten Himmels), Pop Chams, Free Look, Sounds, Updater, What's New.
+
+### Angepasst
+- **Startseite:** Schnellzugriffe jetzt Modules, Waypoints, Settings; kein Battle-Pass-Banner; Client Info ohne Online-Status;
+  Quick Settings: Animations, Reduce Animations, Glass Effect.
+- **Kopfzeile:** ohne Coin-Anzeige und Sync-Status.
+- **Einstellungen:** ohne Season-Abschnitt, Gift-, Coin- und Blossom-Einstellungen, ohne Admin-Panel.
+- **Custom Hitboxes:** Einstellung „Friend color“ entfernt. **Pop Chams:** „Friend color“ entfernt (Freunde zählen als „other“).
+- **Weather & Time Changer:** „Use sky recommendation“, „Recommended“ und „Sky link active“ entfernt; die Vorschau zeigt immer den
+  Minecraft-Himmel.
+- **Daten-Umzug** (`DataMigration`): Kandidaten werden nicht mehr nach Coins/Spielzeit, sondern nach der zuletzt gespeicherten
+  `config.json` gewählt. Hat die aktuelle Instanz Einstellungen, werden diese genommen. Die Prüfung „fremde Daten“ (eigene UUID in
+  einer alten Freundesliste) bleibt erhalten.
+
+### Bestehende Spielerdaten
+Nichts wird gelöscht. Alte Dateien wie `wallet.json` bleiben im Datenordner liegen, werden aber nicht mehr gelesen. Alte Abschnitte
+in der `config.json` (Cosmetics, Freunde, Chat, Season-Einstellungen) werden ignoriert und beim nächsten Speichern nicht mehr
+geschrieben.
+
+### Backend
+Der Client braucht vom Backend nur noch `/v1/update` und `/download/...`. Die übrigen Routen (Cosmetics, Freunde, Chat, Emotes,
+Events, Admin) werden vom Client nicht mehr benutzt; `server.py` muss für dieses Update **nicht** geändert werden.
+
+### Tests
+Entfernt: alle Tests zu Cosmetics, Shop, Seasons, Emotes, Pets/Mounts, Freunden, Chat, Schriften, Himmeln und Admin-Geschenken.
+Angepasst: `DataStorageTest` (Testdaten mit eindeutigem Testwert in der `config.json` statt Wallet), `EnvironmentLogicTest` (ohne
+Himmel-Katalog), `UiDesignTest` (liest das feste Aussehen).
 
 ## Update 3.101.0: Season 2 „Orrery – The Brass Observatory“
 
