@@ -866,22 +866,55 @@ class Site:
         """Minecraft-Version der Haupt-JAR (ohne -mc im Namen), aus dem CHANGELOG."""
         return self.changelog(limit=1)[1].get("minecraft") or "1.21.11"
 
+    def _folders(self):
+        """Wo JARs liegen dürfen: richtig ist site/downloads. Damit ein Update nicht daran scheitert, dass die JAR beim
+        Hochladen auf GitHub im falschen Ordner gelandet ist, werden auch site/, der Ordner von server.py und dessen
+        downloads/ durchsucht (in dieser Reihenfolge; die erste Fundstelle eines Namens gilt)."""
+        here = os.path.dirname(os.path.abspath(self.folder))
+        out = []
+        for f in (os.path.join(self.folder, "downloads"), self.folder, here, os.path.join(here, "downloads")):
+            f = os.path.abspath(f)
+            if f not in out:
+                out.append(f)
+        return out
+
+    def _jar_paths(self):
+        """Dateiname -> voller Pfad aller gefundenen JARs."""
+        found = {}
+        for folder in self._folders():
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                continue
+            for n in names:
+                if self.JAR_RE.match(n) and n not in found:
+                    found[n] = os.path.join(folder, n)
+        return found
+
     def _jars(self):
-        """Alle JARs in site/downloads: [(Dateiname, (x, y, z), Minecraft-Version)]."""
-        folder = os.path.join(self.folder, "downloads")
-        try:
-            names = os.listdir(folder)
-        except OSError:
-            return []
+        """Alle JARs: [(Dateiname, (x, y, z), Minecraft-Version)]."""
         default = None
         out = []
-        for n in names:
+        for n in self._jar_paths():
             m = self.JAR_RE.match(n)
-            if m:
-                if m.group(4) is None and default is None:
-                    default = self.default_minecraft()
-                out.append((n, tuple(int(x) for x in m.groups()[:3]), m.group(4) or default))
+            if m.group(4) is None and default is None:
+                default = self.default_minecraft()
+            out.append((n, tuple(int(x) for x in m.groups()[:3]), m.group(4) or default))
         return out
+
+    def describe(self):
+        """Eine Zeile fürs Log beim Start: welche JARs der Server anbietet (damit man auf Render sofort sieht, ob die neue
+        Version angekommen ist)."""
+        paths = self._jar_paths()
+        if not paths:
+            return "Site: NO client JAR found (put goonclient-x.y.z.jar and .sig into site/downloads)"
+        name, version = self.latest_jar()
+        parts = []
+        for n in sorted(paths):
+            where = os.path.relpath(paths[n], os.path.dirname(os.path.abspath(self.folder)))
+            sig = "signed" if os.path.exists(paths[n] + ".sig") else "NOT signed (.sig missing)"
+            parts.append("%s in %s, %s" % (n, where, sig))
+        return "Site: update offered = %s; JARs: %s" % (version or "none", "; ".join(parts))
 
     def latest_jar(self, mc=None):
         """(Dateiname, Version) der neuesten JAR für diese Minecraft-Version (None = Haupt-Version), oder (None, None)."""
@@ -906,8 +939,12 @@ class Site:
         out.sort(key=lambda d: tuple(int(x) for x in d["minecraft"].split(".")), reverse=True)
         return out
 
+    def jar_path(self, name):
+        return self._jar_paths().get(name) if self.JAR_RE.match(name or "") else None
+
     def jar_bytes(self, name):
-        return self._read(os.path.join(self.folder, "downloads", name))
+        path = self.jar_path(name)
+        return self._read(path) if path else None
 
     def jar_sha256(self, name):
         """SHA-256 (hex) einer JAR; wird pro Datei-Inhalt nur einmal berechnet."""
@@ -925,7 +962,8 @@ class Site:
 
     def jar_signature(self, name):
         """Ed25519-Signatur (Base64) aus goonclient-x.y.z.jar.sig, die der Gradle-Build anlegt, oder None."""
-        raw = self._read(os.path.join(self.folder, "downloads", name + ".sig"))
+        path = self.jar_path(name)
+        raw = self._read(path + ".sig") if path else None
         if not raw:
             return None
         sig = raw.decode("ascii", "replace").strip()
@@ -1553,6 +1591,7 @@ class State:
         self.codes = Codes(args.codes)
         self.events = Events(args.events)
         self.site = Site(args.site)
+        print(self.site.describe(), flush=True)
         self.lock = threading.Lock()
         self.challenges = {}   # serverId -> Ablaufzeit
         self.tokens = {}       # token -> (uuid, Ablaufzeit)

@@ -438,6 +438,165 @@ Die Website läuft auf demselben Render-Server wie das Backend: **https://gooncl
   `/v1/site` (Version, Downloads je Minecraft-Version, Updates, Codes als JSON).
 - **Lokal ansehen:** `py -3 tools/backend/server.py --insecure --port 8097`, dann http://localhost:8097 öffnen.
 
+## Update 4.15.0: Update-Hilfe und Klick im Wisch-Menü
+
+### Warum kein Update-Fenster kam
+- Der Update-Server bietet zurzeit nur **3.101.0** an – die neuen JARs sind dort noch nicht angekommen. Deshalb sieht
+  niemand ein Update-Fenster. Der Client selbst funktioniert: mit den aktuellen Dateien bietet der Server 4.x an
+  (lokal geprüft, signiert).
+- Unter Settings → Updates steht jetzt **„Up to date, server only offers X“**, wenn der Server eine ältere Version hat
+  als dein Client – dann weißt du, dass das Hochladen noch fehlt.
+- Der Server findet die JAR jetzt auch, wenn sie im falschen Ordner gelandet ist (`site/`, neben `server.py` oder in
+  `downloads/` daneben) und schreibt beim Start ins Render-Log: `Site: update offered = X; JARs: ...`.
+- Neu: `py -3 tools/make_upload.py <version>` baut `dist/GoonClient-<version>-server-upload.zip` mit genau den Dateien
+  für GitHub (in der richtigen Ordnerstruktur) und einer Anleitung `SO_HOCHLADEN.txt`.
+
+### Wisch-Menü
+- Ein Klick auf eine Karte **daneben** wischt jetzt zu ihr hin (sie kommt nach vorne), statt sie sofort zu öffnen.
+  Erst ein Klick auf die vordere Karte öffnet die Einstellungen.
+
+### Tests
+- `FeatureLogicTest`: Klick öffnet nur die vordere, ruhende Karte.
+- `test_site.py`: Server findet falsch abgelegte JARs, `site/downloads` hat Vorrang, keine Pfad-Tricks.
+- Spieltest: Klick auf die nächste und vorherige Karte wischt, Klick auf die vordere öffnet das Modul.
+
+## Update 4.14.0: Farbverläufe, Ping-Anzeige und Pixel-Icons
+
+### Farbverlauf bei Farben
+- Im Farbwähler gibt es jetzt **„Gradient: On/Off“**: dann wählt man unter dem ersten Farbstreifen eine zweite Farbe,
+  rechts daneben ist eine Vorschau des Verlaufs. **„Flow: On/Off“** lässt den Verlauf langsam wandern.
+- HUD-Texte (FPS, XYZ, CPS, TPS, Ping, Biome, Server IP, Day, Custom Text, Weather & Time ...) zeigen den Verlauf über
+  den Text, in beiden HUD-Stilen (Cards und Classic). Mods, die die Farbe selbst wählen (TPS/Ping mit „Colored“),
+  bleiben dabei bei ihren Ampelfarben.
+- Dinge, die nur eine Farbe auf einmal zeichnen können, blenden langsam zwischen beiden Farben hin und her: Block
+  Highlight (Rahmen und Füllung), Custom Hitboxes (alle drei Farben), Keystrokes, Direction, Potion Effects,
+  Pop Counter, Totem Counter (auch die Warnfarbe).
+- Nicht bei Hitcolor (die Treffer-Farbe ist eine einzige Textur), Waypoints und Pop Chams (hat schon „Use color 2“).
+- Alte Einstellungen bleiben gültig: ohne Verlauf wird die Farbe wie bisher als Zahl gespeichert.
+
+### Ping-Anzeige
+- Neues HUD-Modul **Ping** (oben rechts): zeigt deinen Ping zum Server in Millisekunden („Ping: 42 ms“). „Colored“:
+  grün bis 80 ms, gelb bis 150 ms, darüber rot. In Einzelspieler-Welten steht dort 0 ms.
+
+### Icons auch ohne Smooth Font alle verschieden
+- Die zwölf neuen Icons aus 4.13.0 und das Ping-Icon (WLAN) haben eigene 9x9-Pixel-Grafiken. Damit hat jede der 36 Mods
+  auch mit ausgeschalteter „Smooth Font“ ein eigenes Icon.
+
+### Tests
+- `FeatureLogicTest`: Verlauf nur wo erlaubt, Enden und Mitte, Hin-und-her-Blenden, Flow bewegt, Speichern/Laden
+  (neues und altes Format), Zurücksetzen; Ping-Text und -Farben.
+- `UiDesignTest`: alle Mod-Icons verschieden, sowohl als Pixel-Grafik als auch als glattes Icon.
+- Spieltest: Ping zeigt in der Welt „Ping: N ms“; Screenshots der Pixel- und der glatten Icons, des HUD mit Verlauf
+  (Cards und Classic), des Farbwählers mit Verlauf und der Ping-Einstellungen.
+
+## Update 4.13.0: Ganze Mod-Namen und eigene Icons
+
+### Mod-Namen auf den Karten
+- Lange Namen im Mods-Swipe-Menü werden nicht mehr mit „...“ abgeschnitten („ARMOR DURABILITY OV...“). Ein Name wird
+  erst etwas kleiner geschrieben und, wenn das nicht reicht, an einem Leerzeichen sauber auf zwei Zeilen umgebrochen
+  („ARMOR DURABILITY / OVERLAY“). Das gilt auch für die kleineren Karten links und rechts und bei jeder GUI-Größe.
+- Neu: `gui/widget/CardTitle` (reine Logik: eine oder zwei Zeilen, ausgewogene Trennung, einzelne Wörter werden nie
+  getrennt).
+
+### Ein eigenes Icon für jede Mod
+- Alle 35 Mods und Gadgets haben jetzt ein eigenes Icon, keins kommt doppelt vor. Neu: TPS (Puls-Linie), Server IP
+  (Server), Weather & Time HUD (Wolke mit Sonne), Weather & Time Changer (Sonne und Mond), Free Look (Auge im Rahmen),
+  Block Highlight (gestrichelter Rahmen), Armor Durability Overlay (halber Schild), Totem Tweaks (Zauberstab),
+  Pop Chams (Geist), Pop Counter (#), Anti Elytra Armor Stand (Feder), Session Timer (Stoppuhr).
+- Ohne „Smooth Font“ (Pixel-Icons) zeigen die neuen Icons die Pixel-Grafik eines ähnlichen Icons.
+
+### Behoben
+- Das Mods-Swipe-Menü merkt sich wieder, bei welcher Mod man zuletzt war (vorher sprang es beim Öffnen immer an den
+  Anfang, weil die Auswahl vor dem ersten Zeichnen auf 0 begrenzt wurde).
+
+### Tests
+- `FeatureLogicTest`: kurze Titel bleiben einzeilig, etwas lange werden nur verkleinert, lange werden ohne Wortverlust
+  ausgewogen umgebrochen, einzelne Wörter nie getrennt.
+- Spieltest: alle 35 Icons verschieden und alle als glattes Icon vorhanden; Screenshots aller Icons und der Karten
+  (Armor Durability Overlay, Anti Elytra Armor Stand, Weather & Time Changer, Stretched Resolution, Pop Chams) bei
+  GUI-Größe 2, 3 und 4.
+
+## Update 4.12.0: Anti Elytra Armor Stand
+
+### Anti Elytra Armor Stand
+- Neue Mod in der Kategorie **Tweaks** (Icon: Rüstung).
+- Ist sie an, kann man keine Elytra mehr auf einen Rüstungsständer packen: Rechtsklick mit einer Elytra in der Hand
+  (Haupt- oder Nebenhand) auf einen Rüstungsständer passiert nicht. Die Elytra bleibt in der Hand und wird dabei auch
+  nicht selbst angezogen.
+- Alles andere funktioniert wie immer: andere Rüstung kommt auf den Ständer, mit leerer Hand nimmt man Sachen herunter.
+- „Show message“: kurze Meldung über der Hotbar („elytra kept“).
+- Gesperrt wird auf dem eigenen Client, bevor etwas zum Server geht (`MultiPlayerGameModeMixin`, `interactAt` und
+  `interact`).
+
+### Tests
+- `FeatureLogicTest`: Elytra gesperrt, Mod aus, andere Rüstung, leere Hand, andere Entities.
+- Spieltest in einer Survival-Welt (Prüfung auf dem Server): Mod an + Elytra: Ständer bleibt leer, Elytra bleibt in der
+  Hand und ist nicht angezogen; Diamant-Brustpanzer kommt weiter auf den Ständer; Mod aus: Elytra landet auf dem Ständer.
+  Screenshots von Meldung, Mods-Menü und Einstellungen.
+
+## Update 4.11.0: Übersichtlichere Einstellungen
+
+### Weniger auf einmal, trotzdem alles einstellbar
+- Es wurde **keine Einstellung entfernt**. Selten gebrauchte Einstellungen stehen jetzt eingeklappt unter
+  **„More options (n)“** am Ende der Liste (Klick klappt auf, „Fewer options“ klappt wieder zu; die Zahl zeigt, wie viele
+  es sind). Das gilt für die Mod-Einstellungen, die allgemeinen Einstellungen und die Sound-Einstellungen.
+- Einstellungen, die gerade nichts bewirken, werden ausgeblendet und erscheinen automatisch, sobald sie wirken
+  (Beispiele: „Time (ticks)“ nur bei Time mode „Fixed“, „Cycle speed“ nur bei „Cycle“, „Intensity“ nur bei Regen,
+  Gewitter oder Schnee, „Fog strength“ nur bei Nebel, „Rainbow speed“ nur mit Rainbow, Füll-Einstellungen nur bei
+  einem Stil mit Füllung, Pop-Chams-Wireframe-Regler nur bei „Wireframe“, „Thickness“ nur bei „Shell“).
+- **Weather & Time Changer**: die vier Quick-time-Knöpfe sind eine Zeile („Morning, Noon, Evening, Night“). Statt
+  33 Zeilen sind anfangs 9 zu sehen, der Rest unter „More options“ bzw. abhängig vom Modus.
+- **Pop Chams**: Farben passend zu den Schaltern (Color 2 nur mit „Use color 2“, Relation-Farben nur mit „Color by
+  relation“, keine Farbwahl bei Rainbow). Statt 31 Zeilen anfangs 14.
+- **Hitcolor**: ein Farbwähler statt drei Reglern Rot/Grün/Blau. Die bisher eingestellte Farbe wird übernommen.
+- **Sound Settings**: ohne Sounds nur der Hauptschalter; acht Vorschau-Zeilen sind jetzt zwei Knopfzeilen.
+- **Settings**: Menu Opacity, Density, Corners, Background Grid, Reduce Animations und Animation Speed unter
+  „More options“ (die beiden Animations-Regler nur, wenn Animationen an sind).
+- Außerdem aufgeräumt: Block Highlight, Custom Hitboxes, Item Scale (Offsets), Waypoints, Totem Tweaks,
+  Armor Durability Overlay, Durability Viewer.
+
+### Technik
+- `Setting.setAdvanced` / `Setting.advanced(...)` und `Setting.showWhen(...)` (Bedingung; schlägt sie fehl, bleibt die
+  Einstellung sichtbar). `SettingRenderer` zeigt nur sichtbare Einstellungen und die Zeile „More options“;
+  `heightOf` rechnet genauso.
+- Neu: `ButtonsSetting` (mehrere Knöpfe in einer Zeile, wird nicht gespeichert), `ModeSetting.is(...)`.
+
+### Tests
+- `FeatureLogicTest`: Bedingungen, „More options“-Markierung, fehlerhafte Bedingung, Knopfzeile wird nicht gespeichert.
+- Spieltest: Aufklappen macht die Liste höher, Zuklappen wieder gleich hoch; alte Hitcolor-Werte (Rot/Grün/Blau) werden
+  übernommen, ein neuer Farbwert hat Vorrang. Screenshots: Settings zu/auf, Weather & Time (Vanilla bzw. Fixed + Regen),
+  Pop Chams, Hitcolor, Block Highlight.
+
+## Update 4.10.0: Neue Kategorie „Tweaks“ mit Drop Tweaks
+
+### Drop Tweaks
+- Neue Mod in der neuen Kategorie **Tweaks** (eigener Filter-Chip im Mods-Swipe-Menü, Icon: Schloss).
+- Ist Drop Tweaks an, lassen sich ausgewählte Items nicht wegwerfen. Zwei getrennte Listen:
+  - **Hotbar Drop Tweaks**: Wegwerfen mit der Drop-Taste (Q bzw. Strg+Q) im Spiel, also das Item in der Hand.
+  - **Inventory Drop Tweaks**: Wegwerfen in einem offenen Inventar oder Behälter: Q bzw. Strg+Q über einem Slot und
+    ein Item außerhalb des Fensters loslassen (es bleibt dann am Mauszeiger).
+- Auswahl in den Einstellungen der Mod: zwei aufklappbare Abschnitte mit der Anzahl gesperrter Items und einem Pfeil.
+  Aufgeklappt: Suche („Search items & blocks ...“), „Select all“ / „Select none“ (für alle Items bzw. alle
+  Suchtreffer), „Sync with hotbar“ / „Sync with inventory“ (sperrt genau die Items, die man gerade dort hat), die Zeile
+  „X of N blocked | Results: N“ und ein Raster aller Items, die man in Survival bekommen kann (Blöcke, Waffen,
+  Werkzeuge, Essen ...; ohne Spawn-Eier, Befehlsblöcke, Barrier, Bedrock usw.). Klick sperrt bzw. gibt frei,
+  gesperrte Items sind rot hinterlegt. Das Raster scrollt mit dem Mausrad für sich, am Ende scrollt die Seite weiter.
+- „Show message“: kurze Meldung über der Hotbar, wenn ein Drop gesperrt wurde.
+- Gesperrt wird auf dem eigenen Client, bevor die Aktion zum Server geht (`mixin/LocalPlayerDropMixin`,
+  `mixin/MultiPlayerGameModeMixin`); die Listen werden mit der Konfiguration gespeichert (`settings/ItemSetSetting`).
+- Nicht abgedeckt: das Creative-Inventar (wirft Items auf eigenem Weg weg).
+
+### Technik
+- `UiContext.scrollRegion`: Bereiche mit eigenem Scrollen innerhalb einer Einstellungsliste.
+- `SearchBar.placeholder(...)`: eigener grauer Text im leeren Suchfeld.
+
+### Tests
+- `FeatureLogicTest`: Survival-Items (normale und seltene Items ja; Befehlsblöcke, Spawn-Eier, Bedrock, Luft nein; Items
+  anderer Mods ja), Sperre an/aus, leere Hand, Zählen.
+- Spieltest in einer Survival-Welt (Prüfung auf dem Server): gesperrtes Schwert bleibt bei Q in der Hotbar, Erde wird
+  geworfen; gesperrtes Totem wird im Inventar weder mit Q noch außerhalb des Fensters geworfen (bleibt am Mauszeiger),
+  Bruchstein schon; Mod aus = alles wird geworfen. Screenshots von Meldung, Mods-Menü und Einstellungen.
+
 ## Update 4.9.0: Menü wirklich flüssig (statt ~20 FPS)
 
 - Ursache der niedrigen Bildrate im Menü: Runde Flächen, Verläufe und Konturen wurden Pixelzeile für Pixelzeile
